@@ -98,6 +98,27 @@ Catalogues produced with v2.x should be regenerated rather than mixed with v3 ou
 
 ## Installation
 
+### With conda
+
+If you work with conda, install the dependencies with conda and then only xrMHW with
+pip. The `--no-deps` flag stops pip from replacing packages that conda manages, which
+would mix the two package managers in one environment.
+
+```bash
+git clone https://github.com/Gabo2000s/xarray_MHW-xrMHW-.git
+cd xarray_MHW-xrMHW-
+conda env create -f environment.yml
+conda activate xrmhw
+pip install --no-deps .
+```
+
+To install into an existing environment instead, add the dependencies with
+`conda install -c conda-forge xarray dask netcdf4 scipy pandas numpy` and then run
+`pip install --no-deps .`. For development, use `pip install --no-deps -e .` and add the
+test dependencies with `conda install -c conda-forge pytest pymannkendall cftime`.
+
+### With pip
+
 ```bash
 git clone https://github.com/Gabo2000s/xarray_MHW-xrMHW-.git
 cd xarray_MHW-xrMHW-
@@ -322,7 +343,8 @@ downloaded automatically from Zenodo
 | [06 · Choosing a baseline](examples/06_baselines.ipynb) | The five baselines of Smith et al. (2025) on a synthetic warming series and on a GLORYS cell; annual and monthly metrics and trends with confidence intervals |
 
 Install their extra dependencies with `pip install ".[examples]"` or with the conda
-environment in [`examples/environment.yml`](examples/environment.yml).
+environment in [`examples/environment.yml`](examples/environment.yml), followed by
+`pip install --no-deps -e .`.
 
 ## Input requirements
 

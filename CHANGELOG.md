@@ -4,6 +4,14 @@ All notable changes to xrMHW are listed here. Versions follow
 [semantic versioning](https://semver.org/). Each release is archived on Zenodo under the
 concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
 
+## [Unreleased]
+
+### Added
+- Installation with conda: `environment.yml` with the dependencies of xrMHW, and
+  instructions in the README and CONTRIBUTING to install xrMHW with
+  `pip install --no-deps`, so pip does not replace packages managed by conda. The
+  examples instructions use `--no-deps` as well.
+
 ## [3.1.0] - 2026-11-26
 
 ### Added
