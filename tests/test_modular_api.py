@@ -99,7 +99,7 @@ def test_climatology_with_other_chunks(grid):
 def test_clim_output_layout(grid):
     clim = xrMHW.xrMHW_clim(grid, "sst", CLIM_PERIOD)
     assert set(clim.data_vars) == {"climatology", "mhw_threshold"}
-    assert clim["mhw_threshold"].dims == ("lat", "lon", "doy")
+    assert clim["mhw_threshold"].dims == ("doy", "lat", "lon")
     assert clim.sizes["doy"] == 366 and int(clim["doy"][0]) == 1
     assert clim["climatology"].dtype == np.float64
     assert clim.attrs["xrMHW_baseline"] == "fixed"

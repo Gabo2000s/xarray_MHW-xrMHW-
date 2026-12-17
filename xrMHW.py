@@ -39,6 +39,7 @@ Author: Gutiérrez-Cárdenas, G. S. (ORCID: 0000-0002-3915-7684)
 License: GPL-3.0
 """
 
+import numbers
 import warnings
 from datetime import date
 
@@ -83,14 +84,51 @@ def _leap_doy_map():
 _leap_doy_map._cache = None
 
 
+def _check_daily_axis(t_ordinal):
+    """Raise a ValueError unless the ordinals are consecutive days.
+
+    The climatology window, the minimum duration and the gap rule count time
+    steps, so every step of the time axis must be exactly one day.
+    """
+    t = np.asarray(t_ordinal)
+    if t.size < 2:
+        return
+    step = np.diff(t)
+    if np.all(step == 1):
+        return
+    bad = np.flatnonzero(step != 1)
+    i = int(bad[0])
+    if np.any(step < 0):
+        problem = "is not sorted in increasing order"
+        fix = "sort it, e.g. ds.sortby('time')"
+    elif np.any(step == 0):
+        problem = ("has more than one value per day (repeated dates or a "
+                   "sub-daily time step)")
+        fix = ("reduce it to one value per day, e.g. "
+               "ds.resample(time='1D').mean(), or drop the repeated dates")
+    else:
+        problem = "has missing dates or a time step longer than one day"
+        fix = ("put the missing dates back as NaN, e.g. ds.reindex(time="
+               "pd.date_range(ds.time.values[0], ds.time.values[-1], freq='D')); "
+               "gaps of up to max_gap_interp days are then interpolated")
+    raise ValueError(
+        "xrMHW needs a daily time axis: sorted, one value per day and no "
+        f"missing dates. The time coordinate {problem} ({len(bad)} step(s) "
+        "that are not one day; the first is between "
+        f"{date.fromordinal(int(t[i]))} and {date.fromordinal(int(t[i + 1]))}). "
+        f"To fix it: {fix}.")
+
+
 def _time_metadata(t_ordinal):
     """Return ``(year, doy)`` for an ordinal time vector.
 
     ``apply_ufunc`` passes the *same* time vector for every grid cell, so the
     calendar arithmetic is memoised: it is executed once per distinct time
-    axis instead of once per pixel. The cache key is cheap to compute and
-    collisions are impossible for a fixed-length contiguous daily axis.
+    axis instead of once per pixel. The axis is first checked to be
+    consecutive days, which also makes the cache key (first day, last day,
+    length) unique.
     """
+    _check_daily_axis(t_ordinal)
     key = (int(t_ordinal[0]), int(t_ordinal[-1]), len(t_ordinal))
     cached = _time_metadata._cache.get(key)
     if cached is not None:
@@ -299,6 +337,9 @@ def _events_1d(temp, clim_seas, clim_thresh, min_duration=5,
     # NaN climatology days (e.g. absent DOYs) must never count as exceedances.
     exceed_bool = np.asarray(excess > tol) & ~np.isnan(clim_thresh)
 
+    if join_method not in ('post-filter', 'pre-filter'):
+        raise ValueError("join_method must be 'post-filter' or 'pre-filter', "
+                         f"not {join_method!r}.")
     if join_across_gaps and join_method == 'pre-filter':
         # xrMHW option: bridge short gaps BEFORE the duration filter, so an
         # otherwise-fragmented long event survives as one. Deliberate,
@@ -466,6 +507,9 @@ def detect_mhw_core(t_ordinal, temp, clim_period=(None, None), pctile=90,
     neighbouring cells may report different durations for what is physically
     one structure. It is not the lifetime of a tracked 3-D object.
     """
+    _check_values(dict(pctile=pctile, window_half_width=window_half_width,
+                       smooth_width=smooth_width, min_duration=min_duration,
+                       max_gap=max_gap, join_method=join_method), warn=False)
     year, doy = _time_metadata(t_ordinal)
     seas_clim_year, thresh_clim_year = _climatology_1d(
         year, doy, temp, clim_period, pctile, window_half_width,
@@ -895,7 +939,8 @@ def _time_ordinal_da(ds):
     Only the standard (Gregorian) calendar is supported. A time axis decoded
     with cftime in that calendar is converted to pandas datetimes; any other
     calendar raises a ValueError, because the 366-day climatology grid and
-    the day counts assume the Gregorian calendar.
+    the day counts assume the Gregorian calendar. The axis must also be
+    daily, sorted and without missing or repeated dates (ValueError).
     """
     time_index = ds.indexes['time']
     calendar = getattr(time_index, 'calendar', None)
@@ -918,11 +963,30 @@ def _time_ordinal_da(ds):
     except AttributeError:
         raise TypeError("Time coordinate must be convertible to ordinal "
                         "(datetime-like).")
+    _check_daily_axis(time_ordinal_np)
     return xr.DataArray(time_ordinal_np, coords={'time': ds['time']}, dims='time')
 
 
-def _assemble_outputs(results, ds, prefix, selected):
-    """Mask the per-cell results with the event mask and build the output dataset."""
+def _input_order(da_out, in_dims):
+    """Give `da_out` the dimension order of the input.
+
+    ``apply_ufunc`` moves the core dimension to the end. The dimensions that
+    take the place of 'time' ('period', 'doy', 'coef', 'year' or the monthly
+    'time') go where 'time' was in the input.
+    """
+    new = [d for d in da_out.dims if d not in in_dims]
+    order = []
+    for d in in_dims:
+        if d == 'time':
+            order += ['time'] if 'time' in da_out.dims else new
+        elif d in da_out.dims:
+            order.append(d)
+    return da_out.transpose(*order)
+
+
+def _assemble_outputs(results, ds, prefix, selected, dims):
+    """Mask the per-cell results with the event mask and build the output
+    dataset, with the dimension order of the input (`dims`)."""
     (seas, thresh, anomaly, is_mhw, duration, category,
      intensity_max, intensity_cum, severity) = results[:9]
 
@@ -945,7 +1009,7 @@ def _assemble_outputs(results, ds, prefix, selected):
     for name in selected:
         data, attr_key = available[name]
         long_name, units, description = _VAR_ATTRS[attr_key]
-        ds_out[name] = data
+        ds_out[name] = _input_order(data, dims)
         ds_out[name].attrs.update(long_name=long_name, units=units,
                                   description=description)
 
@@ -1051,6 +1115,13 @@ def xrMHW_func(ds, temp_var_name, clim_period, output_vars=None,
                                          if output_vars is None else output_vars),
                             **event_kw)
 
+    _check_kwargs(kwargs, set(_CLIM_DEFAULTS) | set(_EVENT_DEFAULTS)
+                  | {'cold_spells'}, 'xrMHW_func')
+    _check_values(kwargs)
+    if (clim_period is None or len(clim_period) != 2
+            or any(y is None for y in clim_period)):
+        raise ValueError("clim_period must be (start_year, end_year), "
+                         f"not {clim_period!r}.")
     ds = _prepare_input(ds, temp_var_name)
     time_ordinal_da = _time_ordinal_da(ds)
 
@@ -1082,7 +1153,8 @@ def xrMHW_func(ds, temp_var_name, clim_period, output_vars=None,
         dask='parallelized',
         output_dtypes=output_dtypes,
     )
-    ds_out = _assemble_outputs(results, ds, prefix, selected)
+    ds_out = _assemble_outputs(results, ds, prefix, selected,
+                               ds[temp_var_name].dims)
     ds_out.attrs.update({
         'mhw_detection_period': str(tuple(clim_period)),
         'mhw_type': 'Cold Spell' if func_kwargs['cold_spells'] else 'Heatwave',
@@ -1119,8 +1191,51 @@ _BASELINES = {
 def _check_kwargs(kwargs, allowed, func):
     unknown = sorted(set(kwargs) - set(allowed))
     if unknown:
+        hint = ''
+        owners = sorted(b for b, opts in _BASELINES.items()
+                        if set(unknown) & set(opts))
+        if owners:
+            hint = (f" Some of them are parameters of baseline={owners}; pass "
+                    "baseline= as well.")
         raise TypeError(f"{func}() got unexpected keyword argument(s) {unknown}. "
-                        f"Allowed: {sorted(allowed)}.")
+                        f"Allowed: {sorted(allowed)}.{hint}")
+
+
+_JOIN_METHODS = ('post-filter', 'pre-filter')
+# name -> smallest value allowed, for the parameters counted in days.
+_INT_PARAMS = {'window_half_width': 0, 'smooth_width': 1, 'max_gap_interp': 0,
+               'min_duration': 1, 'max_gap': 0}
+
+
+def _check_values(params, warn=True):
+    """Check the values of the detection parameters present in `params`.
+
+    A wrong value would otherwise run without complaint and give a different
+    detection from the one requested.
+    """
+    method = params.get('join_method')
+    if method is not None and method not in _JOIN_METHODS:
+        raise ValueError(f"join_method must be one of {list(_JOIN_METHODS)}, "
+                         f"not {method!r}.")
+    pctile = params.get('pctile')
+    if pctile is not None:
+        if (isinstance(pctile, bool) or not isinstance(pctile, numbers.Real)
+                or not 0 < pctile < 100):
+            raise ValueError("pctile is a percentage and must be between 0 and "
+                             f"100 (e.g. 90 for the 90th percentile), not {pctile!r}.")
+        if warn and pctile < 1:
+            warnings.warn(
+                f"pctile={pctile} is the {pctile}th percentile, not the "
+                f"{100 * pctile:g}th: pctile is a percentage (e.g. 90).",
+                UserWarning, stacklevel=3)
+    for name, lowest in _INT_PARAMS.items():
+        value = params.get(name)
+        if value is None:
+            continue
+        if (isinstance(value, bool) or not isinstance(value, numbers.Real)
+                or value != int(value) or value < lowest):
+            raise ValueError(f"{name} must be a whole number of days, {lowest} "
+                             f"or more, not {value!r}.")
 
 
 def xrMHW_doy(time):
@@ -1310,6 +1425,7 @@ def xrMHW_clim(ds, temp_var_name, clim_period=None, cold_spells=False,
                   'xrMHW_clim')
     opts = {k: kwargs.pop(k, v) for k, v in _BASELINES[baseline].items()}
     params = dict(_CLIM_DEFAULTS, **kwargs)
+    _check_values(params)
     if params['pctile'] is None:
         params['pctile'] = 10 if cold_spells else 90
     if baseline not in ('periodic', 'shifting') and clim_period is None:
@@ -1421,9 +1537,12 @@ def xrMHW_clim(ds, temp_var_name, clim_period=None, cold_spells=False,
                      xrMHW_update_every=int(opts['update_every']),
                      xrMHW_period_baselines=str(dict(zip(starts, windows))))
 
+    # Same dimension order as the input, with 'doy' (after 'period', if any)
+    # in the place of 'time'.
+    seas, thresh = _input_order(seas, da.dims), _input_order(thresh, da.dims)
     out = xr.Dataset({'climatology': seas, f'{prefix}_threshold': thresh})
     if coef is not None:
-        out['offset_coef'] = coef
+        out['offset_coef'] = _input_order(coef, da.dims)
         out['offset_coef'].attrs.update(
             long_name='polynomial offset coefficients',
             units='degC per decade**k (highest power first)',
@@ -1510,7 +1629,8 @@ def xrMHW_detrend(ds, temp_var_name, clim_period, trend='linear', degree=None,
         vectorize=True, dask='parallelized', output_dtypes=[np.float64])
     detrended = (ds[temp_var_name] - offset).transpose(*ds[temp_var_name].dims)
     detrended.attrs = dict(ds[temp_var_name].attrs)
-    out = xr.Dataset({temp_var_name: detrended, 'trend_coef': coef})
+    out = xr.Dataset({temp_var_name: detrended,
+                      'trend_coef': _input_order(coef, ds[temp_var_name].dims)})
     out.attrs.update({'xrMHW_trend': trend, 'xrMHW_trend_degree': degree,
                       'xrMHW_offset_t0': t0,
                       'xrMHW_clim_period': str(tuple(clim_period))})
@@ -1623,6 +1743,7 @@ def xrMHW_events(ds, temp_var_name, clim, output_vars=None, **kwargs):
     prefix = 'mcs' if cold_spells else 'mhw'
 
     params = dict(_EVENT_DEFAULTS, **kwargs)
+    _check_values(params)
     max_gap_interp = params.pop('max_gap_interp',
                                 clim.attrs.get('xrMHW_max_gap_interp', 2))
 
@@ -1664,7 +1785,7 @@ def xrMHW_events(ds, temp_var_name, clim, output_vars=None, **kwargs):
         output_dtypes=[np.float32] * 3 + [bool] + [np.float32] * (n_out - 4),
     )
 
-    ds_out = _assemble_outputs(results, ds, prefix, selected)
+    ds_out = _assemble_outputs(results, ds, prefix, selected, da.dims)
     ds_out.attrs.update({
         'mhw_detection_period': clim.attrs.get('xrMHW_clim_period', 'not recorded'),
         'mhw_baseline': clim.attrs.get('xrMHW_baseline', 'user-supplied'),
@@ -1931,7 +2052,9 @@ def _period_metrics(events, freq, cum_by, valid, block_length=1):
         if valid is not None:
             da = da.where(valid)
         long_name, u = meta[name]
-        ds_out[f'{prefix}_{name}'] = da.rename({'__period': dim}).assign_attrs(
+        da = da.rename({'__period': dim})
+        order = [dim if d == 'time' else d for d in inten.dims]
+        ds_out[f'{prefix}_{name}'] = da.transpose(*order).assign_attrs(
             long_name=long_name, units=u)
     long_name, u = meta['ndays']
     ds_out[f'{prefix}_ndays'] = xr.DataArray(ndays, dims=dim).assign_attrs(
