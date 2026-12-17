@@ -404,6 +404,13 @@ out.to_zarr("mhw_severity.zarr", mode="w")
   larger: for the severity field over the Grand Banks benchmark domain (see
   [`benchmarks/`](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/tree/main/benchmarks)), uncompressed netCDF took 17.2 GiB and Zarr
   1.13 GiB.
+- **Put time last before compressing the fields defined on every day.** The outputs have
+  the dimension order of the input, usually with time first. `climatology` and
+  `{prefix}_threshold` change slowly from one day to the next, and compress several times
+  better when consecutive days are next to each other on disk:
+  `out.transpose(..., "time").to_zarr(...)`. For the event fields, which are mostly NaN,
+  the order makes little difference. To keep only the seasonal cycle (366 values per
+  cell instead of one per day), store the result of `xrMHW_clim`.
 - **With `dask.distributed` worker processes, prefer Zarr.** Writing a large netCDF file
   from worker processes reopens the file for every chunk under a lock, and in our
   benchmarks it failed after about 5 GB; Zarr writes each chunk independently.

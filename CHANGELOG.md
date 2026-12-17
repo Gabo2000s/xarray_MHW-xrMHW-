@@ -12,7 +12,10 @@ concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
   returned the time dimension (or the one that replaces it: `doy`, `period`, `year`,
   `coef`) last, for example `(latitude, longitude, time)` for an input in
   `(time, latitude, longitude)`. Code that selects by dimension name is not affected;
-  code that indexes `.values` by position must be updated.
+  code that indexes `.values` by position must be updated. With time first, compressed
+  files of the daily `climatology` and threshold are several times larger than with time
+  last; `out.transpose(..., "time")` before writing gives the previous layout (see
+  "Writing results efficiently" in the README).
 - A time axis that is not daily, sorted and without missing or repeated dates now raises
   a `ValueError` that says how to fix it. Previously such an axis was processed without
   any error and gave wrong results (windows, minimum duration and gaps count time
