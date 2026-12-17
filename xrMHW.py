@@ -19,7 +19,11 @@ Reproducibility
 ---------------
 In its default configuration (``join_method='post-filter'``) the seasonal
 climatology, the percentile threshold, the detected events and their
-categories reproduce ``marineHeatWaves`` to floating-point precision.
+categories reproduce ``marineHeatWaves`` to floating-point precision on
+series without missing days. Where days are missing, xrMHW fills gaps of up
+to ``max_gap_interp=2`` days before the detection, which corresponds to
+``maxPadLength=2`` in ``marineHeatWaves`` (its default fills none; use
+``max_gap_interp=0`` for that).
 
 References
 ----------
@@ -48,7 +52,7 @@ import pandas as pd
 import scipy.ndimage as ndimage
 import xarray as xr
 
-__version__ = "3.1.0"
+__version__ = "3.1.1"
 
 __all__ = ["detect_mhw_core", "mhw_1d_wrapper", "xrMHW_func", "xrMHW_clim",
            "xrMHW_events", "xrMHW_doy", "xrMHW_detrend", "xrMHW_annual",
@@ -452,7 +456,9 @@ def detect_mhw_core(t_ordinal, temp, clim_period=(None, None), pctile=90,
     https://github.com/ecjoliver/marineHeatWaves (Oliver).
 
     In its default configuration this reproduces the reference implementation
-    to floating-point precision. Gap handling is selectable via `join_method`:
+    to floating-point precision. Like the reference, it leaves missing values
+    as they are; `mhw_1d_wrapper` and the xarray functions fill short gaps
+    first (`max_gap_interp`). Gap handling is selectable via `join_method`:
 
       - 'post-filter' (DEFAULT, = Hobday/Oliver): apply the minimum-duration
         filter first, then join surviving events separated by <= `max_gap` days.
@@ -463,7 +469,8 @@ def detect_mhw_core(t_ordinal, temp, clim_period=(None, None), pctile=90,
     Parameters
     ----------
     t_ordinal : np.ndarray
-        Time vector in ordinal format (integers), daily resolution.
+        Time vector in ordinal format (integers): consecutive days, without
+        missing or repeated dates (ValueError otherwise).
     temp : np.ndarray
         Temperature vector (1-D).
     clim_period : tuple

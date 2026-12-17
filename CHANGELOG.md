@@ -4,6 +4,42 @@ All notable changes to xrMHW are listed here. Versions follow
 [semantic versioning](https://semver.org/). Each release is archived on Zenodo under the
 concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
 
+## [3.1.1] - Unreleased
+
+### Fixed
+- Outputs keep the dimension order of the input. `xrMHW_func`, `xrMHW_events`,
+  `xrMHW_clim`, `xrMHW_annual`, `xrMHW_monthly` and the `trend_coef` of `xrMHW_detrend`
+  returned the time dimension (or the one that replaces it: `doy`, `period`, `year`,
+  `coef`) last, for example `(latitude, longitude, time)` for an input in
+  `(time, latitude, longitude)`. Code that selects by dimension name is not affected;
+  code that indexes `.values` by position must be updated.
+- A time axis that is not daily, sorted and without missing or repeated dates now raises
+  a `ValueError` that says how to fix it. Previously such an axis was processed without
+  any error and gave wrong results (windows, minimum duration and gaps count time
+  steps), and two different irregular axes with the same first day, last day and length
+  could reuse each other's calendar in the same session.
+- A wrong `join_method` (for example `"pre_filter"` instead of `"pre-filter"`) raises a
+  `ValueError`; it used to run the default method and record the wrong value in the
+  attributes. `pctile` outside 0 to 100, and `min_duration`, `max_gap`, `max_gap_interp`,
+  `window_half_width` or `smooth_width` that are not whole numbers in range, also raise;
+  `pctile` below 1 warns, since it is a percentage (90, not 0.9).
+- `xrMHW_func` with the fixed baseline checks the keyword names and `clim_period` when it
+  is called; with Dask, a misspelled keyword used to fail only at compute time.
+
+### Changed
+- README and docstrings state when the defaults reproduce marineHeatWaves: on series
+  without missing days, and with `maxPadLength=2` in the reference when days are missing
+  (xrMHW fills gaps of up to two days by default; `max_gap_interp=0` gives the
+  reference's default). A test covers both cases.
+- Links in the README are absolute, so they work on PyPI; installation from PyPI is
+  documented; new package summary.
+- The `examples` extra installs JupyterLab.
+- Example notebooks re-run with this version; `examples/README.md` lists all seven.
+
+### Unchanged
+- On a daily time axis, the values of every output are the same as in 3.1.0; only the
+  order of the dimensions changes.
+
 ## [3.1.0] - 2026-11-26
 
 Archived as [10.5281/zenodo.24593295](https://doi.org/10.5281/zenodo.24593295).

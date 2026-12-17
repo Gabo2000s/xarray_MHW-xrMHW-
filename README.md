@@ -37,7 +37,7 @@ streams over chunks, uses every available core, and returns results on the input
 with depth carried through untouched. It adds the diagnostics that depth-resolved work
 needs, in particular a dimensionless **severity index**, comparable across depths, and
 marine cold spell detection, while reproducing the reference implementation to
-floating-point precision in its default configuration (see
+floating-point precision in its default configuration on complete series (see
 [Validation](#validation-against-the-reference-implementation)).
 
 ## Scope and limitations
@@ -98,16 +98,24 @@ Catalogues produced with v2.x should be regenerated rather than mixed with v3 ou
 
 ## Installation
 
+From PyPI:
+
+```bash
+pip install xrMHW
+```
+
+Or the development version, directly from GitHub:
+
+```bash
+pip install git+https://github.com/Gabo2000s/xarray_MHW-xrMHW-.git
+```
+
+Or from a clone:
+
 ```bash
 git clone https://github.com/Gabo2000s/xarray_MHW-xrMHW-.git
 cd xarray_MHW-xrMHW-
 pip install .
-```
-
-Or directly from GitHub:
-
-```bash
-pip install git+https://github.com/Gabo2000s/xarray_MHW-xrMHW-.git
 ```
 
 For development, including the test dependencies:
@@ -307,28 +315,28 @@ long daily series use `method="ols", test="t"` (a warning says so).
 
 ## Example notebooks
 
-The [`examples/`](examples/) folder has seven short notebooks that run on real data
+The [`examples/`](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/tree/main/examples) folder has seven short notebooks that run on real data
 downloaded automatically from Zenodo
 ([10.5281/zenodo.22909109](https://doi.org/10.5281/zenodo.22909109)):
 
 | Notebook | What it covers |
 |---|---|
-| [00 · Setup and example data](examples/00_setup_and_data.ipynb) | Installation check, example data, input requirements |
-| [01 · A single time series](examples/01_single_point_1D.ipynb) | Detection at one point, the outputs, an event table, validation against `marineHeatWaves` |
-| [02 · Sea surface maps](examples/02_sea_surface_3D.ipynb) | Maps of a day, event days per year, marine cold spells |
-| [03 · Subsurface marine heatwaves](examples/03_subsurface_4D.ipynb) | Profiles, depth–time diagrams, sections, events hidden below the surface, 3-D view |
-| [04 · Many files, Dask and Zarr](examples/04_many_files_and_scaling.ipynb) | `open_mfdataset`, chunk planning from memory, a local cluster, Zarr output |
-| [05 · Troubleshooting](examples/05_troubleshooting.ipynb) | Common errors and silent pitfalls, with fixes |
-| [06 · Choosing a baseline](examples/06_baselines.ipynb) | The five baselines of Smith et al. (2025) on a synthetic warming series and on a GLORYS cell; annual and monthly metrics and trends with confidence intervals |
+| [00 · Setup and example data](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/00_setup_and_data.ipynb) | Installation check, example data, input requirements |
+| [01 · A single time series](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/01_single_point_1D.ipynb) | Detection at one point, the outputs, an event table, validation against `marineHeatWaves` |
+| [02 · Sea surface maps](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/02_sea_surface_3D.ipynb) | Maps of a day, event days per year, marine cold spells |
+| [03 · Subsurface marine heatwaves](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/03_subsurface_4D.ipynb) | Profiles, depth–time diagrams, sections, events hidden below the surface, 3-D view |
+| [04 · Many files, Dask and Zarr](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/04_many_files_and_scaling.ipynb) | `open_mfdataset`, chunk planning from memory, a local cluster, Zarr output |
+| [05 · Troubleshooting](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/05_troubleshooting.ipynb) | Common errors and silent pitfalls, with fixes |
+| [06 · Choosing a baseline](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/06_baselines.ipynb) | The five baselines of Smith et al. (2025) on a synthetic warming series and on a GLORYS cell; annual and monthly metrics and trends with confidence intervals |
 
 Install their extra dependencies with `pip install ".[examples]"` or with the conda
-environment in [`examples/environment.yml`](examples/environment.yml).
+environment in [`examples/environment.yml`](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/environment.yml).
 
 ## Input requirements
 
 | Dimension | Requirement |
 | :--- | :--- |
-| **Time** | Daily, datetime-like and convertible with `.toordinal()`. Must be a coordinate/index named `time`. |
+| **Time** | Daily, sorted, one value per day and no missing dates (a missing day must be present as NaN); datetime-like, in the standard calendar. Must be a coordinate/index named `time`. Anything else raises a `ValueError` that says how to fix it. |
 | **Space** | Any combination of latitude, longitude and depth; names are not constrained. Depth is optional. |
 
 | Variable | Description | Units |
@@ -342,7 +350,8 @@ longer gaps remain NaN and never count as exceedances.
 
 ## Outputs
 
-`xrMHW_func` returns an `xarray.Dataset` on the input grid. `{prefix}` is `mhw`, or
+`xrMHW_func` returns an `xarray.Dataset` on the input grid, with the dimensions in the
+same order as the input. `{prefix}` is `mhw`, or
 `mcs` when `cold_spells=True`. Event fields are NaN-masked outside detected events;
 `climatology` and `{prefix}_threshold` are defined at every time step.
 
@@ -393,7 +402,7 @@ out.to_zarr("mhw_severity.zarr", mode="w")
   written; each field you leave out saves a full-grid array.
 - **Compress.** Written uncompressed, the output can be about 15 times
   larger: for the severity field over the Grand Banks benchmark domain (see
-  [`benchmarks/`](benchmarks/)), uncompressed netCDF took 17.2 GiB and Zarr
+  [`benchmarks/`](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/tree/main/benchmarks)), uncompressed netCDF took 17.2 GiB and Zarr
   1.13 GiB.
 - **With `dask.distributed` worker processes, prefer Zarr.** Writing a large netCDF file
   from worker processes reopens the file for every chunk under a lock, and in our
@@ -491,6 +500,17 @@ by CI, with a climatology tolerance of 10⁻¹⁰ °C. A separate test pins the 
 loop-free climatology against a literal transcription of the definition, so the
 implementation cannot be made faster at the cost of silently drifting from it.
 
+Two details qualify "default configuration":
+
+- **Missing days.** xrMHW fills gaps of up to two days by linear interpolation before the
+  climatology and the detection (`max_gap_interp=2`); `marineHeatWaves` fills none unless
+  `maxPadLength` is given. On a series with missing days, the defaults of xrMHW give the
+  events of the reference with `maxPadLength=2`, and `max_gap_interp=0` gives those of the
+  reference's default. Both are tested.
+- **Precision of the stored fields.** The figures above are for the float64 core.
+  `xrMHW_func` and `xrMHW_events` store their fields as float32, so values read from
+  their output agree with the reference to about 10⁻⁶ °C.
+
 ## Performance
 
 Detection runs as a Python function mapped over the spatial dimensions by
@@ -502,8 +522,8 @@ calendar arithmetic, identical for every cell, is computed once per time axis in
 of once per cell.
 
 On a 30-year daily series this is of the order of **7 ms per grid cell on a single
-core**, roughly an order of magnitude faster than the previous release while returning
-bit-identical results. Absolute timings depend on hardware, record length and chunking;
+core**, roughly an order of magnitude faster than version 2. Absolute timings depend on
+hardware, record length and chunking;
 measure on your own domain before planning a large run.
 
 ## Related software
@@ -513,7 +533,7 @@ measure on your own domain before planning a large run.
 | [`marineHeatWaves`](https://github.com/ecjoliver/marineHeatWaves) | Python | single time series | The reference implementation of Hobday et al. (2016); xrMHW's detection logic is adapted from it and validated against it. |
 | [`heatwaveR`](https://github.com/robwschlegel/heatwaveR) | R / C++ | single time series | Schlegel & Smit (2018); the established R implementation, with extensive event statistics and plotting. |
 | [`xmhw`](https://github.com/coecms/xmhw) | Python | xarray, gridded | Also derived from Oliver's code; oriented to sea surface temperature. |
-| **xrMHW** | Python | xarray + Dask, N-D | Depth-resolved 3-D/4-D grids, out-of-core execution, severity index and cold spells as first-class outputs, selective outputs, bit-exact reproduction of the reference. |
+| **xrMHW** | Python | xarray + Dask, N-D | Depth-resolved 3-D/4-D grids, out-of-core execution, severity index and cold spells as first-class outputs, selective outputs, reproduction of the reference to floating-point precision. |
 
 If your data are a single time series or a surface field that fits in memory, the
 packages above are mature and well documented, and there is no reason to prefer xrMHW.
@@ -536,7 +556,7 @@ only for comparison.
 
 Bug reports, numerical discrepancies and feature requests are welcome through the
 [issue tracker](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/issues). See
-[CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, coding conventions and
+[CONTRIBUTING.md](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/CONTRIBUTING.md) for the development workflow, coding conventions and
 test requirements.
 
 ## How to cite
@@ -552,11 +572,11 @@ and the definition it implements (Hobday et al., 2016). Please also consider cit
 Oliver's `marineHeatWaves`, from which the detection logic is adapted.
 
 GitHub's "Cite this repository" button gives the same reference from
-[CITATION.cff](CITATION.cff).
+[CITATION.cff](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/CITATION.cff).
 
 ## License
 
-Distributed under the GPL-3.0 license; see [LICENSE](LICENSE). `tests/marineHeatWaves.py`
+Distributed under the GPL-3.0 license; see [LICENSE](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/LICENSE). `tests/marineHeatWaves.py`
 is redistributed from Eric C. J. Oliver's `marineHeatWaves` under the same license, with
 a one-line compatibility patch for NumPy ≥ 1.25, and is used only to validate xrMHW
 against it.

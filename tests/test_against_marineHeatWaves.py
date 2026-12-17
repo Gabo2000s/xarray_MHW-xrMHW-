@@ -26,6 +26,8 @@ Run with:
     pytest -v test_against_marineHeatWaves.py
 """
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -322,6 +324,49 @@ def test_data_gap_interpolation(synthetic):
     )
     block = np.asarray(is_mhw)[i0:i0 + 12]
     assert block.sum() == 12, f"event fragmented by data gap: {block.astype(int)}"
+
+def test_missing_days_match_reference_with_padding(synthetic):
+    """With missing days the defaults differ: xrMHW fills gaps of up to
+    max_gap_interp=2 days, marineHeatWaves fills none unless maxPadLength is
+    given. xrMHW's default equals the reference with maxPadLength=2, and
+    max_gap_interp=0 gives the events of the reference's default."""
+    mhw_mod = pytest.importorskip("marineHeatWaves")
+    dates, t_ord, temp = synthetic
+    rng = np.random.default_rng(7)
+    gappy = temp.copy()
+    for length, n in ((1, 200), (2, 40), (3, 20)):
+        for s in rng.choice(np.arange(10, len(dates) - 10), n, replace=False):
+            gappy[s:s + length] = np.nan
+
+    def reference(**kwargs):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            mhw, clim = mhw_mod.detect(
+                t_ord, gappy.copy(), climatologyPeriod=list(CLIM_PERIOD),
+                pctile=PARAMS["pctile"], minDuration=PARAMS["min_duration"],
+                maxGap=PARAMS["max_gap"],
+                windowHalfWidth=PARAMS["window_half_width"],
+                smoothPercentile=True,
+                smoothPercentileWidth=PARAMS["smooth_width"], **kwargs)
+        return list(zip(mhw["index_start"], mhw["index_end"])), mhw, clim
+
+    def ours(max_gap_interp):
+        out = xrMHW.mhw_1d_wrapper(t_ord, gappy.copy(), *CLIM_PERIOD,
+                                   max_gap_interp=max_gap_interp, **PARAMS)
+        edges = np.diff(np.r_[0, np.asarray(out[3]).astype(int), 0])
+        return list(zip(np.flatnonzero(edges == 1),
+                        np.flatnonzero(edges == -1) - 1)), out
+
+    ref_events, ref, ref_clim = reference(maxPadLength=2)
+    events, out = ours(2)
+    assert events == ref_events
+    np.testing.assert_allclose(out[1], ref_clim["thresh"], atol=ATOL_CLIM)
+    np.testing.assert_allclose([out[6][s] for s, _ in events],
+                               ref["intensity_max"], atol=1e-8)
+
+    assert ours(0)[0] == reference()[0]
+    assert ours(0)[0] != events                # the two defaults do differ
+
 
 def test_fast_path_matches_full_path(synthetic):
     """compute_event_metrics=False must give the same event mask, climatology,
