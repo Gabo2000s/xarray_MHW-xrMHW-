@@ -28,7 +28,7 @@ def series():
     """30 years of daily SST with a seasonal cycle, noise and injected events."""
     rng = np.random.default_rng(42)
     dates = pd.date_range("1991-01-01", "2020-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     seasonal = 15.0 + 5.0 * np.sin(2 * np.pi * (doy - 80) / 365.25)
     temp = seasonal + rng.normal(0.0, 0.8, len(dates))
     for start, length, amp in (("2010-07-01", 12, 4.0), ("2005-09-10", 6, 2.2),

@@ -60,7 +60,7 @@ def synthetic():
     warm events of known length so detection has unambiguous targets."""
     rng = np.random.default_rng(42)
     dates = pd.date_range("1991-01-01", "2020-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     seasonal = 15.0 + 5.0 * np.sin(2 * np.pi * (doy - 80) / 365.25)
     temp = seasonal + rng.normal(0.0, 0.8, len(dates))
 

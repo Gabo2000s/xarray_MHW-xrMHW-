@@ -26,7 +26,7 @@ CLIM = (1990, 1992)
 def make_series(years=4, seed=0, sigma=0.5):
     """Daily SST with a seasonal cycle and reproducible noise."""
     dates = pd.date_range("1990-01-01", periods=365 * years, freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     rng = np.random.default_rng(seed)
     temp = (15.0 + 5.0 * np.sin(2 * np.pi * (doy - 80) / 365.25)
             + rng.normal(0.0, sigma, len(dates)))

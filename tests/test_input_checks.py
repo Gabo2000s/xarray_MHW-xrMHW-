@@ -25,7 +25,7 @@ def make(order=("time", "depth", "lat", "lon"), dask=False, seed=0):
     noise = rng.normal(0, 0.6, shape)
     for i in range(1, len(time)):
         noise[i] += 0.9 * noise[i - 1]
-    season = 5 * np.sin(2 * np.pi * time.dayofyear.values / 365.25)
+    season = 5 * np.sin(2 * np.pi * time.day_of_year.values / 365.25)
     data = 15 + season[:, None, None, None] + noise
     ds = xr.Dataset(
         {"temp": (("time", "depth", "lat", "lon"), data)},

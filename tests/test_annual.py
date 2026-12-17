@@ -37,7 +37,7 @@ def series():
     many events, plus injected ones, one crossing 2009/2010."""
     rng = np.random.default_rng(42)
     dates = pd.date_range("1991-01-01", "2020-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     noise = np.empty(len(dates))
     noise[0] = 0.0
     eps = rng.normal(0.0, 0.8 * np.sqrt(1 - 0.9 ** 2), len(dates))

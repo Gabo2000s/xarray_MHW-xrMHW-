@@ -214,7 +214,7 @@ def test_datetime_coordinate(field):
 def test_dataset_of_annual_metrics():
     rng = np.random.default_rng(5)
     dates = pd.date_range("1991-01-01", "2020-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     noise = _ar1(rng, 4, len(dates), 0.9)[..., None] * 0.35
     ramp = np.linspace(0, 1.5, len(dates))
     sst = (15 + 5 * np.sin(2 * np.pi * (doy - 80) / 365.25) + ramp)[None, :, None] + noise
