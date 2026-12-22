@@ -6,6 +6,13 @@ concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
 
 ## [3.2.0] - Unreleased
 
+### Added
+- Installation with conda: `environment.yml` with the dependencies of xrMHW, and
+  instructions in the README and CONTRIBUTING to install xrMHW with
+  `pip install --no-deps`, so pip does not replace packages managed by conda. The
+  examples instructions use `--no-deps` as well.
+- `publish.yml` uploads each GitHub release to PyPI.
+
 ### Fixed
 - Days that are still missing after `max_gap_interp`, but inside an event joined across
   them by `max_gap`, made `max_intensity` and `cum_intensity` (and the optional onset and

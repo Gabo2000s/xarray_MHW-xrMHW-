@@ -98,6 +98,8 @@ Catalogues produced with v2.x should be regenerated rather than mixed with v3 ou
 
 ## Installation
 
+### With pip
+
 From PyPI:
 
 ```bash
@@ -123,6 +125,28 @@ For development, including the test dependencies:
 ```bash
 pip install -e ".[test]"
 ```
+
+### With conda
+
+If you work with conda, install the dependencies with conda and then only xrMHW with
+pip. The `--no-deps` flag stops pip from replacing packages that conda manages, which
+would mix the two package managers in one environment.
+
+```bash
+conda install -c conda-forge xarray dask netcdf4 scipy pandas numpy
+pip install --no-deps xrMHW
+```
+
+From a clone, `environment.yml` creates a new environment with the dependencies:
+
+```bash
+conda env create -f environment.yml
+conda activate xrmhw
+pip install --no-deps .
+```
+
+For development, use `pip install --no-deps -e .` and add the test dependencies with
+`conda install -c conda-forge pytest pymannkendall cftime`.
 
 Requires Python ≥ 3.10. Dependencies (`xarray`, `dask`, `netCDF4`, `scipy`, `pandas`,
 `numpy`) are installed automatically; the CI matrix covers Python 3.10 to 3.13.
@@ -330,7 +354,8 @@ downloaded automatically from Zenodo
 | [06 · Choosing a baseline](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/06_baselines.ipynb) | The five baselines of Smith et al. (2025) on a synthetic warming series and on a GLORYS cell; annual and monthly metrics and trends with confidence intervals |
 
 Install their extra dependencies with `pip install ".[examples]"` or with the conda
-environment in [`examples/environment.yml`](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/environment.yml).
+environment in [`examples/environment.yml`](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/examples/environment.yml), followed by
+`pip install --no-deps -e .`.
 
 ## Input requirements
 

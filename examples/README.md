@@ -20,8 +20,11 @@ From the repository root, either with conda (cartopy installs most easily this w
 ```bash
 conda env create -f examples/environment.yml
 conda activate xrmhw-examples
-pip install -e .
+pip install --no-deps -e .
 ```
+
+`--no-deps` makes pip install only xrMHW, so it does not replace the packages that
+conda installed.
 
 or with pip:
 
