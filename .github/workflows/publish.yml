@@ -1,0 +1,90 @@
+name: Publish to PyPI
+
+# A published GitHub release goes to PyPI. A manual run goes to TestPyPI, to check
+# the package before the release. Both use trusted publishing: no token is stored.
+on:
+  release:
+    types: [ published ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test the distributions
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: Build the wheel and the source distribution
+      run: |
+        python -m pip install --upgrade pip build twine
+        python -m build
+        twine check --strict dist/*
+
+    - name: Check that the release tag matches the package version
+      if: github.event_name == 'release'
+      env:
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        ls -l dist/
+        test -f "dist/xrmhw-${TAG#v}.tar.gz"
+
+    - name: Test the wheel outside the repository
+      run: |
+        python -m venv "$RUNNER_TEMP/cleanenv"
+        "$RUNNER_TEMP/cleanenv/bin/pip" install dist/*.whl
+        "$RUNNER_TEMP/cleanenv/bin/pip" install pytest pymannkendall cftime
+        mkdir -p "$RUNNER_TEMP/outside"
+        cp tests/*.py "$RUNNER_TEMP/outside/"
+        cd "$RUNNER_TEMP/outside"
+        "$RUNNER_TEMP/cleanenv/bin/python" -m pytest -q
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: dist
+        path: dist/
+
+  testpypi:
+    name: Upload to TestPyPI
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: dist
+        path: dist/
+
+    - uses: pypa/gh-action-pypi-publish@release/v1
+      with:
+        repository-url: https://test.pypi.org/legacy/
+        skip-existing: true
+
+  pypi:
+    name: Upload to PyPI
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: dist
+        path: dist/
+
+    - uses: pypa/gh-action-pypi-publish@release/v1
