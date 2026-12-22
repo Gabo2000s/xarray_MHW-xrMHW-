@@ -341,7 +341,7 @@ environment in [`examples/environment.yml`](https://github.com/Gabo2000s/xarray_
 
 | Variable | Description | Units |
 | :--- | :--- | :--- |
-| **Temperature** | Sea surface or potential temperature. | °C (or K; output anomalies inherit the input scale) |
+| **Temperature** | Sea surface or potential temperature. | °C or K; the outputs take the units of the input (its `units` attribute; °C without one) |
 
 Land and permanently masked cells (all-NaN series) are short-circuited and returned as
 NaN, which saves a large fraction of the work on realistic ocean domains. Short data
@@ -424,7 +424,7 @@ All of the following are passed as keyword arguments to `xrMHW_func`.
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `clim_period` | *(required)* | `(start_year, end_year)` of the climatology baseline, inclusive. |
+| `clim_period` | *(required)* | `(start_year, end_year)` of the climatology baseline, inclusive. If the record has only some of these years, those are used, with a warning. |
 | `output_vars` | `None` (all) | Which output variables to compute and return. |
 | `cold_spells` | `False` | Detect marine cold spells instead of heatwaves. |
 | `pctile` | `90` / `10` | Percentile threshold; defaults to 10 when `cold_spells=True`. |
@@ -513,7 +513,9 @@ Two details qualify "default configuration":
   climatology and the detection (`max_gap_interp=2`); `marineHeatWaves` fills none unless
   `maxPadLength` is given. On a series with missing days, the defaults of xrMHW give the
   events of the reference with `maxPadLength=2`, and `max_gap_interp=0` gives those of the
-  reference's default. Both are tested.
+  reference's default. A day that is still missing inside an event counts in its duration
+  and adds nothing to its intensity, as in the reference. Both cases are tested, dates and
+  intensities.
 - **Precision of the stored fields.** The figures above are for the float64 core.
   `xrMHW_func` and `xrMHW_events` store their fields as float32, so values read from
   their output agree with the reference to about 10⁻⁶ °C.
@@ -585,7 +587,7 @@ GitHub's "Cite this repository" button gives the same reference from
 
 Distributed under the GPL-3.0 license; see [LICENSE](https://github.com/Gabo2000s/xarray_MHW-xrMHW-/blob/main/LICENSE). `tests/marineHeatWaves.py`
 is redistributed from Eric C. J. Oliver's `marineHeatWaves` under the same license, with
-a one-line compatibility patch for NumPy ≥ 1.25, and is used only to validate xrMHW
+small compatibility edits for NumPy ≥ 1.25, and is used only to validate xrMHW
 against it.
 
 ## References

@@ -204,7 +204,7 @@ def main():
     dask.config.set(scheduler="threads", num_workers=threads)
     source = xr.open_zarr(src, chunks={})
     # Take the netCDF chunk shape from the stored output, whatever its dimension
-    # order (before xrMHW 3.1.1 the output had time last).
+    # order (before xrMHW 3.2.0 the output had time last).
     out_dims = source[VAR_OUT].dims
     out_chunks = dict(zip(out_dims, (c[0] for c in source[VAR_OUT].chunks)))
     if out_chunks != dict(zip(dims, chunk_shape)):

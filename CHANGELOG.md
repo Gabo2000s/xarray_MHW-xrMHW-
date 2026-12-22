@@ -4,9 +4,25 @@ All notable changes to xrMHW are listed here. Versions follow
 [semantic versioning](https://semver.org/). Each release is archived on Zenodo under the
 concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
 
-## [3.1.1] - Unreleased
+## [3.2.0] - Unreleased
 
 ### Fixed
+- Days that are still missing after `max_gap_interp`, but inside an event joined across
+  them by `max_gap`, made `max_intensity` and `cum_intensity` (and the optional onset and
+  decline rates) NaN for the whole event. They now count as a zero anomaly in the event
+  metrics, as in marineHeatWaves; the daily anomaly stays NaN. Only runs with
+  `max_gap_interp` smaller than `max_gap` were affected, not the defaults (2 and 2).
+- The `units` of the outputs follow the `units` attribute of the input: with kelvin, the
+  climatology and the threshold were in kelvin but labelled `degC`. Without the attribute
+  the outputs are labelled `degC`, as before.
+- The periodic and shifting baselines, which do not use `clim_period`, no longer record
+  one that was passed to them as the reference period of the results.
+- `xrMHW_events` raises a `ValueError` when the `doy` coordinate of the climatology is not
+  1 to 366 in order; the values used to be taken by position, which gave wrong events. It
+  also accepts a climatology split in Dask chunks along `doy`.
+- `xrMHW_trend(..., fdr_by="depth")` works on the Dataset of `xrMHW_annual` and
+  `xrMHW_monthly`, where the days per year or month have no depth; it used to raise an
+  error.
 - Outputs keep the dimension order of the input. `xrMHW_func`, `xrMHW_events`,
   `xrMHW_clim`, `xrMHW_annual`, `xrMHW_monthly` and the `trend_coef` of `xrMHW_detrend`
   returned the time dimension (or the one that replaces it: `doy`, `period`, `year`,
@@ -28,8 +44,14 @@ concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
   `pctile` below 1 warns, since it is a percentage (90, not 0.9).
 - `xrMHW_func` with the fixed baseline checks the keyword names and `clim_period` when it
   is called; with Dask, a misspelled keyword used to fail only at compute time.
+  `xrMHW_clim` and `xrMHW_detrend` check `clim_period` too, and `pctile=None` gives the
+  default in `xrMHW_func`. `ref_length`, `update_every` and `window` must be whole years,
+  `fdr` a rate between 0 and 1, and the variable must have the `time` dimension.
 
 ### Changed
+- A `clim_period` that is only partly inside the record gives a warning with the years
+  used, which are also stored in the attributes (`mhw_clim_years_used`). The results are
+  the same as before.
 - README and docstrings state when the defaults reproduce marineHeatWaves: on series
   without missing days, and with `maxPadLength=2` in the reference when days are missing
   (xrMHW fills gaps of up to two days by default; `max_gap_interp=0` gives the
@@ -40,8 +62,8 @@ concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
 - Example notebooks re-run with this version; `examples/README.md` lists all seven.
 
 ### Unchanged
-- On a daily time axis, the values of every output are the same as in 3.1.0; only the
-  order of the dimensions changes.
+- On a daily time axis, the values of every output are the same as in 3.1.0, except the
+  event metrics that were NaN because of a missing day (see above).
 
 ## [3.1.0] - 2026-11-26
 

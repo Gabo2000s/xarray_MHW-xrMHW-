@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "xrMHW"
-version = "3.1.1"
+version = "3.2.0"
 description = "Parallel, out-of-core detection of surface and subsurface marine heatwaves and cold spells on xarray datasets"
 readme = "README.md"
 requires-python = ">=3.10"
