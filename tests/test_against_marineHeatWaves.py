@@ -364,8 +364,42 @@ def test_missing_days_match_reference_with_padding(synthetic):
     np.testing.assert_allclose([out[6][s] for s, _ in events],
                                ref["intensity_max"], atol=1e-8)
 
-    assert ours(0)[0] == reference()[0]
-    assert ours(0)[0] != events                # the two defaults do differ
+    ref_events, ref, _ = reference()
+    events_0, out = ours(0)
+    assert events_0 == ref_events
+    assert events_0 != events                  # the two defaults do differ
+    for i, name in ((4, "duration"), (6, "intensity_max"),
+                    (7, "intensity_cumulative")):
+        np.testing.assert_allclose([out[i][s] for s, _ in events_0], ref[name],
+                                   atol=ATOL_INTENSITY, err_msg=name)
+
+
+@pytest.mark.parametrize("cold_spells", [False, True])
+def test_two_missing_days_inside_an_event_match_reference(synthetic, cold_spells):
+    """A gap longer than max_gap_interp but within max_gap stays missing and is
+    joined into the event; the reference sets those days to the climatology,
+    so the metrics of the event are finite."""
+    mhw_mod = pytest.importorskip("marineHeatWaves")
+    dates, t_ord, temp = synthetic
+    temp = temp.copy()
+    start = int(np.flatnonzero(dates == np.datetime64("2012-05-01"))[0])
+    temp[start:start + 14] += -5.0 if cold_spells else 5.0
+    temp[start + 6:start + 8] = np.nan
+    kwargs = dict(PARAMS, pctile=10 if cold_spells else 90)
+
+    out = xrMHW.mhw_1d_wrapper(t_ord, temp.copy(), *CLIM_PERIOD, max_gap_interp=1,
+                               cold_spells=cold_spells, **kwargs)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ref, _ = mhw_mod.detect(
+            t_ord, temp.copy(), climatologyPeriod=list(CLIM_PERIOD),
+            coldSpells=cold_spells)     # pctile=90 of the sign-flipped series
+    k = ref["index_start"].index(start)
+    assert ref["index_end"][k] == start + 13
+    for i, name in ((4, "duration"), (6, "intensity_max"),
+                    (7, "intensity_cumulative")):
+        assert np.isclose(out[i][start], ref[name][k], rtol=0, atol=1e-8), name
+    assert np.isnan(out[2][start + 6])          # the daily anomaly stays missing
 
 
 def test_fast_path_matches_full_path(synthetic):

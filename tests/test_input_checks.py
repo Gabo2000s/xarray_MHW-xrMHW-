@@ -232,3 +232,116 @@ def test_unknown_keyword_raises_when_called_even_with_dask():
 def test_missing_clim_period_raises(clim_period):
     with pytest.raises(ValueError, match="clim_period"):
         xrMHW.xrMHW_func(series(DAILY), "temp", clim_period)
+
+
+@pytest.mark.parametrize("kwargs", [{"ref_length": 0}, {"update_every": 0},
+                                    {"ref_length": 10.5}])
+def test_baseline_lengths_must_be_whole_years(kwargs):
+    with pytest.raises(ValueError, match="whole number of years"):
+        xrMHW.xrMHW_clim(series(DAILY), "temp", baseline="periodic", **kwargs)
+
+
+def test_clim_period_and_pctile_are_checked_everywhere():
+    ds = series(DAILY)
+    for func in (xrMHW.xrMHW_func, xrMHW.xrMHW_clim, xrMHW.xrMHW_detrend):
+        with pytest.raises(ValueError, match="ends before it starts"):
+            func(ds, "temp", (2019, 1990))
+        with pytest.raises(ValueError, match="clim_period"):
+            func(ds, "temp", (None, None))
+    with pytest.raises(ValueError, match="window_half_width"):
+        xrMHW.xrMHW_detrend(ds, "temp", REF, window_half_width=-1)
+    res = xrMHW.xrMHW_func(ds, "temp", REF, pctile=None)
+    assert res.attrs["mhw_percentile"] == 90
+
+
+def test_variable_without_time_raises():
+    ds = series(DAILY).assign(mask=("lat", [1.0, 0.0]))
+    with pytest.raises(ValueError, match="no 'time' dimension"):
+        xrMHW.xrMHW_func(ds, "mask", REF)
+
+
+# --------------------------------------------------------------------------
+# Baseline years
+# --------------------------------------------------------------------------
+
+def test_baseline_partly_outside_the_record_warns_and_is_recorded():
+    ds = series(DAILY)
+    with pytest.warns(UserWarning, match="uses only 1990-2010"):
+        res = xrMHW.xrMHW_func(ds, "temp", (1981, 2010))
+    assert res.attrs["mhw_clim_years_used"] == "(1990, 2010)"
+    assert res.attrs["mhw_detection_period"] == "(1981, 2010)"
+    with pytest.warns(UserWarning, match="uses only 1990-2010"):
+        clim = xrMHW.xrMHW_clim(ds, "temp", (1981, 2010))
+    events = xrMHW.xrMHW_events(ds, "temp", clim)
+    assert events.attrs["mhw_clim_years_used"] == "(1990, 2010)"
+    np.testing.assert_array_equal(events["mhw_severity"], res["mhw_severity"])
+    with pytest.warns(UserWarning, match="uses only 1990-2010"):
+        xrMHW.xrMHW_detrend(ds, "temp", (1981, 2010))
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        full = xrMHW.xrMHW_func(ds, "temp", REF)
+    assert "mhw_clim_years_used" not in full.attrs
+
+
+@pytest.mark.parametrize("baseline,kwargs", [
+    ("periodic", {"ref_length": 10}), ("shifting", {"window": 10})])
+def test_moving_baselines_do_not_record_an_unused_clim_period(baseline, kwargs):
+    ds = series(DAILY)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        given = xrMHW.xrMHW_func(ds, "temp", REF, baseline=baseline, **kwargs)
+        none = xrMHW.xrMHW_func(ds, "temp", None, baseline=baseline, **kwargs)
+    assert given.attrs == none.attrs
+    assert "1990, 2019" not in given.attrs["mhw_detection_period"]
+    assert "mhw_period_baselines" in given.attrs["mhw_detection_period"]
+    assert "mhw_period_baselines" in given.attrs
+    xr.testing.assert_equal(given, none)
+
+
+# --------------------------------------------------------------------------
+# Units
+# --------------------------------------------------------------------------
+
+@pytest.mark.parametrize("units,expected", [
+    (None, "degC"), ("degrees_C", "degC"), ("\N{DEGREE SIGN}C", "degC"),
+    ("Celsius", "degC"), ("kelvin", "K"), ("K", "K")])
+def test_outputs_take_the_temperature_units_of_the_input(units, expected):
+    ds = series(DAILY)
+    if units is not None:
+        ds["temp"].attrs["units"] = units
+    clim = xrMHW.xrMHW_clim(ds, "temp", REF)
+    for res in (xrMHW.xrMHW_func(ds, "temp", REF),
+                xrMHW.xrMHW_events(ds, "temp", clim)):
+        assert res["mhw_intensity"].attrs["units"] == expected
+        assert res["mhw_cum_intensity"].attrs["units"].startswith(expected + " ")
+        assert res["mhw_severity"].attrs["units"] == "1"
+        assert res["mhw_duration"].attrs["units"] == "days"
+    assert clim["climatology"].attrs["units"] == expected
+    assert clim["mhw_threshold"].attrs["units"] == expected
+
+
+# --------------------------------------------------------------------------
+# User-supplied climatology
+# --------------------------------------------------------------------------
+
+def test_climatology_with_doy_out_of_order_raises():
+    ds = series(DAILY)
+    clim = xrMHW.xrMHW_clim(ds, "temp", REF)
+    mixed = clim.isel(doy=slice(None, None, -1))
+    with pytest.raises(ValueError, match="from 1 to 366"):
+        xrMHW.xrMHW_events(ds, "temp", mixed)
+    ref = xrMHW.xrMHW_events(ds, "temp", clim)
+    xr.testing.assert_identical(
+        xrMHW.xrMHW_events(ds, "temp", mixed.sortby("doy")), ref)
+    # 366 values without a doy coordinate are still accepted
+    xr.testing.assert_equal(
+        xrMHW.xrMHW_events(ds, "temp", clim.drop_vars("doy")), ref)
+
+
+def test_climatology_chunked_along_doy():
+    ds = make(dask=True)
+    clim = xrMHW.xrMHW_clim(ds, "temp", REF)
+    xr.testing.assert_equal(
+        xrMHW.xrMHW_events(ds, "temp", clim.chunk({"doy": 100})).compute(),
+        xrMHW.xrMHW_events(ds, "temp", clim).compute())
