@@ -29,7 +29,7 @@ affiliations:
     index: 3
   - name: Northwest Atlantic Fisheries Centre, Fisheries and Oceans Canada, St. John's, NL, Canada
     index: 4
-date: 16 December 2026
+date: 1 January 2027
 bibliography: paper.bib
 ---
 
@@ -67,7 +67,7 @@ xrMHW applies the same per-cell kernel across the grid, so runtime scales linear
 
 **Memory limits 4-D computation.** In memory, xrMHW holds the input together with the climatology, threshold and output fields, and peak usage is 7.25 times the decoded input ($R^2 = 0.9999$). A 64 GB machine therefore cannot process more than 8.8 GiB of input, whereas the Grand Banks test domain described in Figure 1 is 31 GiB and would need about 226 GiB (\autoref{fig:efficiency}A). Out of core, Dask processes the domain chunk by chunk, so peak memory depends on chunk size and on how many chunks are processed at once, not on domain size. With Dask's default threaded scheduler and 46 MiB chunks, detection over the full domain took 11.5 min and writing the severity field added 1.4 min, with a 3.8 GiB peak. With 14 worker processes and 176 MiB chunks, detection took 4.1 min (17.0 million grid-cell time steps per second, 6.95 times the single-core rate) and writing added only a few seconds, with a 22.5 GiB peak.
 
-![Performance of xrMHW 3.0.0 (version 3.1.0 gives the same results with the fixed baseline) on daily potential temperature from the Global Ocean Physics Reanalysis, GLORYS12V1 [@Lellouche2021; @GLORYS12V1], 1993–2025, over the Grand Banks of Newfoundland (42–50°N, 54–45°W; 97 × 109 cells at 1/12°; 33 levels to 644 m), climatology 1993–2022, on an Intel Core i7-13700H laptop (14 cores, 64 GB RAM) reading from an external USB drive. (A) Peak memory against input size; in-memory fit on inputs of at least 64 MiB; full-domain out-of-core runs labeled with their peak. (B) Detection throughput; the first group compares the three implementations on the same 256 surface cells, with xmhw both on one thread and on its default threaded scheduler.\label{fig:efficiency}](fig_performance_v3_memory.png)
+![xrMHW 3.0.0 performance (versions 3.1.0 and 3.2.0 give the same results) on daily potential temperature from the Global Ocean Physics Reanalysis, GLORYS12V1 [@Lellouche2021; @GLORYS12V1], 1993–2025, over the Grand Banks of Newfoundland (42–50°N, 54–45°W; 97 × 109 cells at 1/12°; 33 levels to 644 m), climatology 1993–2022, on an Intel Core i7-13700H laptop (14 cores, 64 GB RAM) reading from an external USB drive. (A) Peak memory against input size; in-memory fit on inputs of at least 64 MiB; full-domain out-of-core runs labeled with their peak. (B) Detection throughput; the first group compares the three implementations on the same 256 surface cells, with xmhw both on one thread and on its default threaded scheduler.\label{fig:efficiency}](fig_performance_v3_memory.png)
 
 # Research impact statement
 
@@ -75,7 +75,7 @@ xrMHW is archived on Zenodo [@xrMHW] and validated against marineHeatWaves [@Oli
 
 # AI usage disclosure
 
-Paperpal (Cactus Communications) was used in May 2026 for language editing of the first draft of the manuscript. Claude Opus 5.5 and Fable 5.2 (Anthropic) assisted with refactoring xrMHW for version 3.0.0, implementing version 3.1, code debugging, code comments, test scaffolding and the benchmark scripts. The authors reviewed, edited and validated all AI-assisted output and made all design and scientific decisions; numerical correctness is verified by automated tests against the reference implementation [@Oliver_mhw].
+Paperpal (Cactus Communications) was used in May 2026 for language editing of the first draft of the manuscript. Claude Opus 5.5, 5.6, and Fable 5.2 (Anthropic) assisted in the refactoring of xrMHW for version 3.0.0. Their contributions included the implementation of version 3.1 and 3.2, code debugging, the addition of comments, the establishment of test scaffolding, the creation of benchmark scripts, and the enhancement of the language of the documentation. The authors reviewed, edited and validated all AI-assisted output and made all the scientific and implementation decisions of the code; numerical correctness is verified by automated tests against the reference implementation [@Oliver_mhw].
 
 # Acknowledgements
 
