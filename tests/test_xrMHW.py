@@ -26,7 +26,7 @@ CLIM = (1990, 1992)
 def make_series(years=4, seed=0, sigma=0.5):
     """Daily SST with a seasonal cycle and reproducible noise."""
     dates = pd.date_range("1990-01-01", periods=365 * years, freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     rng = np.random.default_rng(seed)
     temp = (15.0 + 5.0 * np.sin(2 * np.pi * (doy - 80) / 365.25)
             + rng.normal(0.0, sigma, len(dates)))
@@ -39,7 +39,7 @@ def as_dataset(dates, temp):
     return xr.Dataset({"thetao": da})
 
 def event_days(res, prefix="mhw"):
-    return ~np.isnan(res[f"{prefix}_intensity"].values[0, 0, :])
+    return ~np.isnan(res[f"{prefix}_intensity"].values[:, 0, 0])
 
 def test_mhw_detection_basic():
     """A 6-day warm spike injected after the baseline must be detected, and
@@ -59,7 +59,7 @@ def test_mhw_detection_basic():
     assert is_mhw[i0:i0 + 6].all(), "the injected event was not detected"
     assert is_mhw.sum() == 6, (
         f"{is_mhw.sum()} event days detected, expected only the injected 6")
-    assert res['mhw_duration'].values[0, 0, i0] == 6
+    assert res['mhw_duration'].values[i0, 0, 0] == 6
 
 def test_gap_joining_methods():
     """pre-filter joins two sub-threshold-length spikes; post-filter (the
@@ -83,7 +83,7 @@ def test_gap_joining_methods():
                                join_across_gaps=True, join_method='pre-filter')
     is_pre = event_days(res_pre)
     assert is_pre[i0:i0 + 10].all(), "pre-filter must bridge the 2-day gap"
-    assert res_pre['mhw_duration'].values[0, 0, i0] == 10
+    assert res_pre['mhw_duration'].values[i0, 0, 0] == 10
 
 def test_nan_land_mask():
     """Land cells (all NaN) short-circuit and return NaN everywhere."""
@@ -117,8 +117,8 @@ def test_cold_spells():
     assert is_mcs[i0:i0 + 6].all()
     assert is_mcs.sum() == 6
 
-    assert np.all(res['mcs_intensity'].values[0, 0, i0:i0 + 6] < 0)
-    assert np.all(res['mcs_severity'].values[0, 0, i0:i0 + 6] > 1.0)
+    assert np.all(res['mcs_intensity'].values[i0:i0 + 6, 0, 0] < 0)
+    assert np.all(res['mcs_severity'].values[i0:i0 + 6, 0, 0] > 1.0)
 
 def test_severity_is_dimensionless_and_matches_category():
     """severity = anomaly / (threshold - climatology); the Hobday et al. (2018)
@@ -129,10 +129,10 @@ def test_severity_is_dimensionless_and_matches_category():
 
     res = xrMHW.xrMHW_func(as_dataset(dates, temp), 'thetao', CLIM,
                            min_duration=5)
-    sev = res['mhw_severity'].values[0, 0, :]
-    inten = res['mhw_intensity'].values[0, 0, :]
-    clim = res['climatology'].values[0, 0, :]
-    thresh = res['mhw_threshold'].values[0, 0, :]
+    sev = res['mhw_severity'].values[:, 0, 0]
+    inten = res['mhw_intensity'].values[:, 0, 0]
+    clim = res['climatology'].values[:, 0, 0]
+    thresh = res['mhw_threshold'].values[:, 0, 0]
 
     np.testing.assert_allclose(sev, inten / (thresh - clim),
                                rtol=1e-5, atol=1e-5, equal_nan=True)
@@ -140,7 +140,7 @@ def test_severity_is_dimensionless_and_matches_category():
 
     peak_sev = np.nanmax(sev)
     assert peak_sev > 1.0, "an event day must sit above the threshold"
-    assert res['mhw_category'].values[0, 0, i0] == min(
+    assert res['mhw_category'].values[i0, 0, 0] == min(
         max(1, int(np.floor(peak_sev))), 4)
 
 def test_output_vars_skips_event_loop():

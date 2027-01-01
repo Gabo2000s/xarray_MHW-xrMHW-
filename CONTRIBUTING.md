@@ -48,6 +48,14 @@ We welcome pull requests for bug fixes, performance optimizations, and documenta
    ```bash
    pip install -e ".[test]"
    ```
+   With conda, create the environment in `environment.yml`, add the test dependencies
+   and install xrMHW without letting pip change the conda packages:
+   ```bash
+   conda env create -f environment.yml
+   conda activate xrmhw
+   conda install -c conda-forge pytest pymannkendall cftime
+   pip install --no-deps -e .
+   ```
 3. Implement your changes. Make sure to document new functions and parameters following the NumPy docstring standard.
 4. Add unit tests for any new logic in the `tests/` directory.
 5. Run the existing test suite to ensure no regressions were introduced:

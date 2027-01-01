@@ -40,7 +40,7 @@ def synthetic(trend="none", amp=2.0, n_lat=4, n_lon=5, seed=1):
     n = len(dates)
     s = np.linspace(0.0, 1.0, n)
     warming = {"none": 0 * s, "linear": amp * s, "quadratic": amp * s ** 2}[trend]
-    seasonal = 12.0 + 4.0 * np.sin(2 * np.pi * (dates.dayofyear.values - 80) / 365.25)
+    seasonal = 12.0 + 4.0 * np.sin(2 * np.pi * (dates.day_of_year.values - 80) / 365.25)
     phi, sd = 0.9, 0.8
     eps = rng.normal(0.0, sd * np.sqrt(1 - phi ** 2), (n, n_lat, n_lon))
     noise = np.empty_like(eps)

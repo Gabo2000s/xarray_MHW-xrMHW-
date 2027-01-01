@@ -37,7 +37,7 @@ def series():
     many events, plus injected ones, one crossing 2009/2010."""
     rng = np.random.default_rng(42)
     dates = pd.date_range("1991-01-01", "2020-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     noise = np.empty(len(dates))
     noise[0] = 0.0
     eps = rng.normal(0.0, 0.8 * np.sqrt(1 - 0.9 ** 2), len(dates))
@@ -116,6 +116,31 @@ def test_equals_blockAverage(against_oliver, ours, theirs, atol):
         b = np.where(blk["count"] > 0, b, np.nan)
     assert np.allclose(a, b, atol=atol, rtol=0, equal_nan=True), (
         f"{ours}: max diff {np.nanmax(np.abs(a - b))}")
+
+
+def test_missing_days_inside_events_match_blockAverage(series):
+    """Days still missing inside an event (max_gap_interp=0) add nothing to its
+    metrics, as in marineHeatWaves, which sets them to the climatology."""
+    mhw_mod = pytest.importorskip("marineHeatWaves")
+    dates, temp = series
+    temp = temp.copy()
+    for start in ("2010-07-06", "2009-12-31", "2010-01-07"):
+        temp[dates == np.datetime64(start)] = np.nan
+    t = np.array([d.toordinal() for d in dates])
+    ev, clim = mhw_mod.detect(t, temp.copy(), climatologyPeriod=list(CLIM_PERIOD))
+    assert sum(np.isnan(temp[s:e + 1]).any()
+               for s, e in zip(ev["index_start"], ev["index_end"])) == 2
+    blk = mhw_mod.blockAverage(t, ev, clim=clim,
+                               temp=np.where(np.isnan(temp), clim["seas"], temp))
+    events = xrMHW.xrMHW_func(_one_cell(dates, temp), "sst", CLIM_PERIOD,
+                              output_vars=ALL_VARS, max_gap_interp=0)
+    ann = xrMHW.xrMHW_annual(events).isel(lat=0, lon=0)
+    for name in ("count", "duration", "intensity_max", "intensity_cumulative",
+                 "intensity_var", "intensity_mean_relThresh", "rate_onset",
+                 "rate_decline"):
+        np.testing.assert_allclose(ann[f"mhw_{name}"].values,
+                                   np.asarray(blk[name], dtype=float),
+                                   rtol=0, atol=1e-3, err_msg=name)
 
 
 def test_total_icum_by_start_year(against_oliver):

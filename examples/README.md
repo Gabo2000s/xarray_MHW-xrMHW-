@@ -1,6 +1,6 @@
 # xrMHW example notebooks
 
-Six short notebooks that show how to detect marine heatwaves with xrMHW, from a single
+Seven short notebooks that show how to detect marine heatwaves with xrMHW, from a single
 time series to a four-dimensional ocean reanalysis. Read them in order the first time.
 
 | Notebook | What it covers |
@@ -11,6 +11,7 @@ time series to a four-dimensional ocean reanalysis. Read them in order the first
 | [03 · Subsurface marine heatwaves](03_subsurface_4D.ipynb) | Detection over depth, latitude and longitude; profiles, depth–time diagrams, sections, events hidden below the surface, a 3-D view |
 | [04 · Many files, Dask and Zarr](04_many_files_and_scaling.ipynb) | `open_mfdataset`, choosing chunk sizes from memory, a local Dask cluster, writing to Zarr |
 | [05 · Troubleshooting](05_troubleshooting.ipynb) | Common errors and silent pitfalls, reproduced, with their fixes |
+| [06 · Choosing a baseline](06_baselines.ipynb) | The five baselines of Smith et al. (2025) on a synthetic warming series and on a GLORYS cell; annual and monthly metrics; trends |
 
 ## Running them
 
@@ -19,8 +20,11 @@ From the repository root, either with conda (cartopy installs most easily this w
 ```bash
 conda env create -f examples/environment.yml
 conda activate xrmhw-examples
-pip install -e .
+pip install --no-deps -e .
 ```
+
+`--no-deps` makes pip install only xrMHW, so it does not replace the packages that
+conda installed.
 
 or with pip:
 
@@ -33,15 +37,15 @@ The notebooks write their outputs to `examples/xrmhw_outputs/`, which git ignore
 
 ## Example data
 
-The notebooks download two files, 86 MB in total, from Zenodo with
-[pooch](https://www.fatiando.org/pooch) the first time they run, and reuse the cached
-copies afterwards:
+The notebooks need an internet connection the first time they run: they download two
+files, 86 MB in total, from Zenodo with [pooch](https://www.fatiando.org/pooch), and
+reuse the cached copies afterwards:
 
 - `xrmhw_glorys_4d_subset.nc`: GLORYS12V1 daily potential temperature, 1993–2025,
   33 levels to 644 m, 12 × 12 cells on the south-eastern slope of the Grand Bank of
   Newfoundland.
-- `xrmhw_ostia_sst_3d.nc`: OSTIA daily sea surface temperature, 1990–2022, off the
-  Pacific coast of Baja California.
+- `xrmhw_ostia_sst_3d.nc`: OSTIA daily sea surface temperature, 1990-01-01 to
+  2023-01-01, off the Pacific coast of Baja California.
 
 Record: https://doi.org/10.5281/zenodo.22909109. The files are E.U. Copernicus Marine
 Service Information (https://doi.org/10.48670/moi-00021,
