@@ -65,6 +65,8 @@ concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
   reference's default). A test covers both cases.
 - Links in the README are absolute, so they work on PyPI; installation from PyPI is
   documented; new package summary.
+- The README starts with what xrMHW offers and how to use it. The notes for users of 2.x
+  are now under version 3.0.0 in this file.
 - The `examples` extra installs JupyterLab.
 - Example notebooks re-run with this version; `examples/README.md` lists all seven.
 
@@ -136,7 +138,21 @@ Archived as [10.5281/zenodo.24432046](https://doi.org/10.5281/zenodo.24432046).
 - Categories are evaluated at the severity peak and capped at 4 (Extreme).
 - Days with an undefined threshold no longer count as exceedances.
 
-See "Upgrading from v2.x" in the README.
+### Upgrading from 2.x
+
+- Replace `out["threshold"]` with `out["mhw_threshold"]` or `out["mcs_threshold"]`. The
+  prefix lets you merge heatwave and cold-spell results. `output_vars=["threshold"]`
+  still works.
+- Update any code that unpacks the tuple of `detect_mhw_core` or `mhw_1d_wrapper`: it has
+  nine arrays instead of eight, with severity last.
+- The new climatology changes the thresholds by a few thousandths of a degree. This can
+  move the start or the end of an event when a day is very close to the threshold.
+- Version 2 took the category at the peak of the raw anomaly and could report category 5
+  or higher. Version 3 takes it at the peak of the severity index, with a maximum of 4
+  (Hobday et al., 2018).
+- A baseline without variance no longer produces spurious events from rounding noise.
+- Repeat the detection for catalogues produced with 2.x. Do not mix them with results of
+  version 3.
 
 ## [2.0.0] - 2026-02-04
 
