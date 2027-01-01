@@ -5,17 +5,20 @@ build-backend = "hatchling.build"
 
 [project]
 name = "xrMHW"
-version = "3.2.0"
+version = "3.2.1"
 description = "Parallel, out-of-core detection of surface and subsurface marine heatwaves and cold spells on xarray datasets"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 authors = [
-    {name = "G. S. Gutiérrez-Cárdenas", email = "ggutierrezca@mun.ca"},
+    {name = "Gabriel S. Gutiérrez-Cárdenas"},
     {name = "Frédéric Cyr"},
     {name = "Eric C. J. Oliver"},
     {name = "Nancy Soontiens"},
+]
+maintainers = [
+    {name = "Gabriel S. Gutiérrez-Cárdenas", email = "ggutierrezca@mun.ca"},
 ]
 keywords = ["oceanography", "marine heatwaves", "climate science", "xarray", "dask"]
 classifiers = [
