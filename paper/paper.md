@@ -79,6 +79,6 @@ Paperpal (Cactus Communications) was used in May 2026 for language editing of th
 
 # Acknowledgements
 
-This work was funded through The Nippon Foundation–POGO Centre of Excellence in Observational Oceanography, a program of The Nippon Foundation and the Partnership for Observation of the Global Ocean (POGO). Gabriel S. Gutiérrez-Cárdenas's doctoral studies are funded by the Transforming Climate Action (Canada First Research Excellence Fund) and by Frédéric Cyr's Natural Sciences and Engineering Research Council of Canada (NSERC) Discovery Grant award (RGPIN-2026-06433). The funders had no role in the design of the software or the preparation of the manuscript. The authors declare no competing interests.
+This work was funded through The Nippon Foundation–POGO Centre of Excellence in Observational Oceanography, a program of The Nippon Foundation and the Partnership for Observation of the Global Ocean (POGO). Gabriel S. Gutiérrez-Cárdenas's doctoral studies are funded by the Transforming Climate Action (Canada First Research Excellence Fund) and by Frédéric Cyr's Natural Sciences and Engineering Research Council of Canada (NSERC) Discovery Grant award (RGPIN-2026-06433). This study has been conducted using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00021. The funders had no role in the design of the software or the preparation of the manuscript. The authors declare no competing interests.
 
 # References
