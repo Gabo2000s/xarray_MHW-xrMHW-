@@ -4,7 +4,7 @@ All notable changes to xrMHW are listed here. Versions follow
 [semantic versioning](https://semver.org/). Each release is archived on Zenodo under the
 concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
 
-## [3.2.0] - Unreleased
+## [3.2.0] - 2027-01-01
 
 ### Added
 - Installation with conda: `environment.yml` with the dependencies of xrMHW, and
