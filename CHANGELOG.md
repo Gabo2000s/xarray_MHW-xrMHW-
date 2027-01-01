@@ -4,6 +4,14 @@ All notable changes to xrMHW are listed here. Versions follow
 [semantic versioning](https://semver.org/). Each release is archived on Zenodo under the
 concept DOI [10.5281/zenodo.18343767](https://doi.org/10.5281/zenodo.18343767).
 
+## [3.2.1] - 2027-01-01
+
+### Fixed
+- The package metadata lists the four authors, so PyPI shows all of them. The first author
+  was missing from the list because the entry included an email address.
+
+The code and the results are the same as in 3.2.0.
+
 ## [3.2.0] - 2027-01-01
 
 ### Added
