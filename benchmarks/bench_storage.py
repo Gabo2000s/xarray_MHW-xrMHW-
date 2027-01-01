@@ -2,7 +2,7 @@
 Storage cost of xrMHW output: format and compression measured separately
 =========================================================================
 
-The 22-Sep-2026 draft compared "Zarr" (1.1 GiB) with "uncompressed netCDF"
+The runs of 22 September 2026 compared "Zarr" (1.1 GiB) with "uncompressed netCDF"
 (15.6 GiB). Those two numbers came from different runs, and the comparison mixed
 up the container format with compression. This script writes the SAME field,
 with the SAME chunks, through several writers, so the two effects can be told

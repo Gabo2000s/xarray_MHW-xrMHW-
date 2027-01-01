@@ -5,11 +5,11 @@ paper.
 
 | File | What it is |
 |---|---|
-| `benchmark_xrMHW_v3_2.py` | The benchmark behind the paper's 22-Sep-2026 draft. Five phases, each writing its own CSV (see below). Kept unchanged so those numbers stay reproducible. |
+| `benchmark_xrMHW_v3_2.py` | The benchmark of the first runs (22 September 2026). Five phases, each writing its own CSV (see below). Kept unchanged so those numbers stay reproducible. |
 | `make_fig_performance.py` | Draws the 22-Sep-2026 Figure 1 from the `bench_v2*` CSV files. |
 | `bench_v2/` | 22-Sep-2026 results with Dask's threaded scheduler, and the in-memory and reference phases. |
 | `bench_v2_proc/` | 22-Sep-2026 results with a `LocalCluster` of worker processes (one thread each). |
-| `fig_performance.png` | Figure 1 of the 22-Sep-2026 draft (`make_fig_performance.py` also writes a PDF). |
+| `fig_performance.png` | Figure 1 from the first runs (`make_fig_performance.py` also writes a PDF). |
 | `benchmark_xrMHW_v3_3.py` | Revised benchmark: three-pass timing, a fair xmhw comparison, a separate scratch folder (see below). Same phases and options as v3_2. |
 | `bench_storage.py` | Storage cost of the severity field under several writers with identical chunks. |
 | `make_fig_performance_v3.py` | Figure 1 from a mix of `bench_v2*` and `bench_v3*` CSV files, with the full-domain markers labelled by peak memory or by time. |
@@ -45,7 +45,7 @@ the environment's `python.exe` directly without activating it can crash NumPy's
 linear algebra with MKL on Windows (`0xC06D007F`), which `np.polyfit` in the scaling
 phase and in the figure scripts uses.
 
-The calls used for the 22-Sep-2026 draft:
+The calls used for the first runs (22 September 2026):
 
 ```bash
 python benchmark_xrMHW_v3_2.py --input GLORYS_GrandBanks_1993_2025.nc --var thetao \
@@ -114,8 +114,8 @@ results are measured the same way.
 
 ## Storage (`bench_storage.py`)
 
-The draft compared Zarr and uncompressed netCDF from two different runs, which mixed
-up the container format with compression. `bench_storage.py` computes the severity
+The first benchmark compared Zarr and uncompressed netCDF from two different runs, which
+mixed up the container format with compression. `bench_storage.py` computes the severity
 field once (worker processes, written to a source Zarr store) and then writes the
 same field, with the same chunks, as uncompressed netCDF-4, netCDF-4 with zlib level
 1, and Zarr with its default compressor (optionally also an explicit Zstd level). It
