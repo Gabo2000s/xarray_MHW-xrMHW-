@@ -16,5 +16,4 @@ examples/xrmhw_outputs/
 *.zarr/
 
 # Local tools and working files, not part of the package
-.qodo/
 other outputs/

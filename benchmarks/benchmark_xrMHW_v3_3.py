@@ -2,9 +2,9 @@
 xrMHW benchmark, third revision (v3_3)
 ======================================
 
-A copy of benchmark_xrMHW_v3_2.py, the script behind the 22-Sep-2026 draft of the
-paper (results in bench_v2/ and bench_v2_proc/). That script and its results are
-kept unchanged so the draft's numbers stay reproducible. This revision changes how
+A copy of benchmark_xrMHW_v3_2.py, the script of the first runs, of
+22 September 2026 (results in bench_v2/ and bench_v2_proc/). That script and its results
+are kept unchanged so those numbers stay reproducible. This revision changes how
 the out-of-core passes are timed, how xmhw is run in the reference phase, where the
 temporary output goes, and what is recorded. Detection itself is untouched.
 

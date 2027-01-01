@@ -1,0 +1,17 @@
+# Conda environment with the dependencies of xrMHW.
+#   conda env create -f environment.yml
+#   conda activate xrmhw
+#   pip install --no-deps .     (installs xrMHW only; conda keeps the dependencies)
+# For the example notebooks, use examples/environment.yml instead.
+name: xrmhw
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - numpy
+  - pandas
+  - scipy
+  - xarray
+  - dask
+  - netcdf4
+  - pip

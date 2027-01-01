@@ -28,7 +28,7 @@ def series():
     """30 years of daily SST with a seasonal cycle, noise and injected events."""
     rng = np.random.default_rng(42)
     dates = pd.date_range("1991-01-01", "2020-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     seasonal = 15.0 + 5.0 * np.sin(2 * np.pi * (doy - 80) / 365.25)
     temp = seasonal + rng.normal(0.0, 0.8, len(dates))
     for start, length, amp in (("2010-07-01", 12, 4.0), ("2005-09-10", 6, 2.2),
@@ -99,7 +99,7 @@ def test_climatology_with_other_chunks(grid):
 def test_clim_output_layout(grid):
     clim = xrMHW.xrMHW_clim(grid, "sst", CLIM_PERIOD)
     assert set(clim.data_vars) == {"climatology", "mhw_threshold"}
-    assert clim["mhw_threshold"].dims == ("lat", "lon", "doy")
+    assert clim["mhw_threshold"].dims == ("doy", "lat", "lon")
     assert clim.sizes["doy"] == 366 and int(clim["doy"][0]) == 1
     assert clim["climatology"].dtype == np.float64
     assert clim.attrs["xrMHW_baseline"] == "fixed"

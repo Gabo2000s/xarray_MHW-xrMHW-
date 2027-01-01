@@ -1,7 +1,8 @@
 # Conda environment for the xrMHW example notebooks.
 #   conda env create -f examples/environment.yml
 #   conda activate xrmhw-examples
-#   pip install -e .          (from the repository root, installs xrMHW itself)
+#   pip install --no-deps -e .   (from the repository root; installs xrMHW only and
+#                                 leaves the packages installed by conda untouched)
 name: xrmhw-examples
 channels:
   - conda-forge

@@ -26,6 +26,8 @@ Run with:
     pytest -v test_against_marineHeatWaves.py
 """
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -58,7 +60,7 @@ def synthetic():
     warm events of known length so detection has unambiguous targets."""
     rng = np.random.default_rng(42)
     dates = pd.date_range("1991-01-01", "2020-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     seasonal = 15.0 + 5.0 * np.sin(2 * np.pi * (doy - 80) / 365.25)
     temp = seasonal + rng.normal(0.0, 0.8, len(dates))
 
@@ -322,6 +324,83 @@ def test_data_gap_interpolation(synthetic):
     )
     block = np.asarray(is_mhw)[i0:i0 + 12]
     assert block.sum() == 12, f"event fragmented by data gap: {block.astype(int)}"
+
+def test_missing_days_match_reference_with_padding(synthetic):
+    """With missing days the defaults differ: xrMHW fills gaps of up to
+    max_gap_interp=2 days, marineHeatWaves fills none unless maxPadLength is
+    given. xrMHW's default equals the reference with maxPadLength=2, and
+    max_gap_interp=0 gives the events of the reference's default."""
+    mhw_mod = pytest.importorskip("marineHeatWaves")
+    dates, t_ord, temp = synthetic
+    rng = np.random.default_rng(7)
+    gappy = temp.copy()
+    for length, n in ((1, 200), (2, 40), (3, 20)):
+        for s in rng.choice(np.arange(10, len(dates) - 10), n, replace=False):
+            gappy[s:s + length] = np.nan
+
+    def reference(**kwargs):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            mhw, clim = mhw_mod.detect(
+                t_ord, gappy.copy(), climatologyPeriod=list(CLIM_PERIOD),
+                pctile=PARAMS["pctile"], minDuration=PARAMS["min_duration"],
+                maxGap=PARAMS["max_gap"],
+                windowHalfWidth=PARAMS["window_half_width"],
+                smoothPercentile=True,
+                smoothPercentileWidth=PARAMS["smooth_width"], **kwargs)
+        return list(zip(mhw["index_start"], mhw["index_end"])), mhw, clim
+
+    def ours(max_gap_interp):
+        out = xrMHW.mhw_1d_wrapper(t_ord, gappy.copy(), *CLIM_PERIOD,
+                                   max_gap_interp=max_gap_interp, **PARAMS)
+        edges = np.diff(np.r_[0, np.asarray(out[3]).astype(int), 0])
+        return list(zip(np.flatnonzero(edges == 1),
+                        np.flatnonzero(edges == -1) - 1)), out
+
+    ref_events, ref, ref_clim = reference(maxPadLength=2)
+    events, out = ours(2)
+    assert events == ref_events
+    np.testing.assert_allclose(out[1], ref_clim["thresh"], atol=ATOL_CLIM)
+    np.testing.assert_allclose([out[6][s] for s, _ in events],
+                               ref["intensity_max"], atol=1e-8)
+
+    ref_events, ref, _ = reference()
+    events_0, out = ours(0)
+    assert events_0 == ref_events
+    assert events_0 != events                  # the two defaults do differ
+    for i, name in ((4, "duration"), (6, "intensity_max"),
+                    (7, "intensity_cumulative")):
+        np.testing.assert_allclose([out[i][s] for s, _ in events_0], ref[name],
+                                   atol=ATOL_INTENSITY, err_msg=name)
+
+
+@pytest.mark.parametrize("cold_spells", [False, True])
+def test_two_missing_days_inside_an_event_match_reference(synthetic, cold_spells):
+    """A gap longer than max_gap_interp but within max_gap stays missing and is
+    joined into the event; the reference sets those days to the climatology,
+    so the metrics of the event are finite."""
+    mhw_mod = pytest.importorskip("marineHeatWaves")
+    dates, t_ord, temp = synthetic
+    temp = temp.copy()
+    start = int(np.flatnonzero(dates == np.datetime64("2012-05-01"))[0])
+    temp[start:start + 14] += -5.0 if cold_spells else 5.0
+    temp[start + 6:start + 8] = np.nan
+    kwargs = dict(PARAMS, pctile=10 if cold_spells else 90)
+
+    out = xrMHW.mhw_1d_wrapper(t_ord, temp.copy(), *CLIM_PERIOD, max_gap_interp=1,
+                               cold_spells=cold_spells, **kwargs)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ref, _ = mhw_mod.detect(
+            t_ord, temp.copy(), climatologyPeriod=list(CLIM_PERIOD),
+            coldSpells=cold_spells)     # pctile=90 of the sign-flipped series
+    k = ref["index_start"].index(start)
+    assert ref["index_end"][k] == start + 13
+    for i, name in ((4, "duration"), (6, "intensity_max"),
+                    (7, "intensity_cumulative")):
+        assert np.isclose(out[i][start], ref[name][k], rtol=0, atol=1e-8), name
+    assert np.isnan(out[2][start + 6])          # the daily anomaly stays missing
+
 
 def test_fast_path_matches_full_path(synthetic):
     """compute_event_metrics=False must give the same event mask, climatology,

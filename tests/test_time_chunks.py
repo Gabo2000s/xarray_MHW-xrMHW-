@@ -24,7 +24,7 @@ def make_dataset():
     """3 x 2 cells over six years: a seasonal sinusoid plus noise, with two
     injected warm events."""
     dates = pd.date_range("2000-01-01", "2005-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     rng = np.random.default_rng(7)
     seasonal = 12.0 + 4.0 * np.sin(2 * np.pi * (doy - 80) / 365.25)
     temp = seasonal[:, None, None] + rng.normal(0.0, 0.4, (dates.size, 3, 2))

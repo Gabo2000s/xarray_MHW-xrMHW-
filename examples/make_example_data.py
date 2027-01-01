@@ -12,9 +12,11 @@ download from, plus a registry of SHA-256 checksums for ``pooch``:
                                 to what Copernicus serves.
     xrmhw_ostia_sst_3d.nc       OSTIA SST example already used by xrMHW v2,
                                 losslessly recompressed (it is mostly land, so
-                                compression shrinks it a lot). Units stay in
-                                kelvin on purpose: converting them is one of the
-                                steps the notebooks teach.
+                                compression shrinks it a lot). Values and
+                                attributes are not changed: the units attribute
+                                says kelvin while the values are in degrees
+                                Celsius, which the notebooks use to show why
+                                the values must be checked as well.
     registry.txt                "<file> sha256:<hash>" lines for pooch.
 
 The window used for the notebooks is set with --lat0/--lon0 (its south-west
@@ -178,7 +180,8 @@ def main():
     lines = [f"{name} sha256:{sha256(out / name)}" for name in (GLORYS_OUT, OSTIA_OUT)]
     (out / "registry.txt").write_text("\n".join(lines) + "\n")
     print("\nregistry.txt\n  " + "\n  ".join(lines))
-    print(f"\nUpload {GLORYS_OUT} and {OSTIA_OUT} to a new Zenodo record and send me its DOI.")
+    print(f"\nUpload {GLORYS_OUT} and {OSTIA_OUT} to a new Zenodo record and put its DOI "
+          "and the checksums in the pooch registry of the notebooks.")
 
 
 if __name__ == "__main__":

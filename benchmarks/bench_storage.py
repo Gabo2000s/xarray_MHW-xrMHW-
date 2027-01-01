@@ -2,7 +2,7 @@
 Storage cost of xrMHW output: format and compression measured separately
 =========================================================================
 
-The 22-Sep-2026 draft compared "Zarr" (1.1 GiB) with "uncompressed netCDF"
+The runs of 22 September 2026 compared "Zarr" (1.1 GiB) with "uncompressed netCDF"
 (15.6 GiB). Those two numbers came from different runs, and the comparison mixed
 up the container format with compression. This script writes the SAME field,
 with the SAME chunks, through several writers, so the two effects can be told
@@ -203,8 +203,8 @@ def main():
     # 2. the copies, threaded scheduler
     dask.config.set(scheduler="threads", num_workers=threads)
     source = xr.open_zarr(src, chunks={})
-    # apply_ufunc moves the core dimension (time) last, so the output's dimension
-    # order differs from the input's; take the netCDF chunk shape from the output.
+    # Take the netCDF chunk shape from the stored output, whatever its dimension
+    # order (before xrMHW 3.2.0 the output had time last).
     out_dims = source[VAR_OUT].dims
     out_chunks = dict(zip(out_dims, (c[0] for c in source[VAR_OUT].chunks)))
     if out_chunks != dict(zip(dims, chunk_shape)):

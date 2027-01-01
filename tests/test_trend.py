@@ -214,7 +214,7 @@ def test_datetime_coordinate(field):
 def test_dataset_of_annual_metrics():
     rng = np.random.default_rng(5)
     dates = pd.date_range("1991-01-01", "2020-12-31", freq="D")
-    doy = dates.dayofyear.values
+    doy = dates.day_of_year.values
     noise = _ar1(rng, 4, len(dates), 0.9)[..., None] * 0.35
     ramp = np.linspace(0, 1.5, len(dates))
     sst = (15 + 5 * np.sin(2 * np.pi * (doy - 80) / 365.25) + ramp)[None, :, None] + noise
@@ -326,6 +326,22 @@ def test_fdr_per_depth_level(field):
     assert by_lat.attrs["trend_fdr_by"] == "depth, lat"
 
 
+def test_fdr_by_on_a_dataset_with_variables_without_that_dimension(field):
+    """xrMHW_annual returns the days per year without spatial dimensions."""
+    cube = xr.concat([field, field * 2], dim="depth")
+    ndays = xr.DataArray(np.linspace(365, 366, N_YEARS), dims="year",
+                         coords={"year": YEARS})
+    ds = xr.Dataset({"mhw_days": cube, "mhw_ndays": ndays})
+    tr = xrMHW.xrMHW_trend(ds, fdr=0.10, fdr_by="depth")
+    alone = xrMHW.xrMHW_trend(cube, fdr=0.10, fdr_by="depth")
+    np.testing.assert_array_equal(tr["mhw_days_significant_fdr"],
+                                  alone["significant_fdr"])
+    assert tr.attrs["trend_fdr_by"] == "depth"
+    xr.testing.assert_equal(tr, xrMHW.xrMHW_trend(ds, fdr=0.10))
+    with pytest.raises(ValueError, match="fdr_by"):
+        xrMHW.xrMHW_trend(ds, fdr=0.10, fdr_by="level")
+
+
 def test_long_series_warning_and_ols_without_pairs():
     rng = np.random.default_rng(2)
     da = xr.DataArray(rng.normal(size=(3, 2000)), dims=("cell", "time"),
@@ -347,6 +363,8 @@ def test_wrong_inputs(field):
         xrMHW.xrMHW_trend(field, fdr=0.1, fdr_by="depth")
     with pytest.raises(ValueError, match="alpha"):
         xrMHW.xrMHW_trend(field, alpha=95)
+    with pytest.raises(ValueError, match="fdr"):
+        xrMHW.xrMHW_trend(field, fdr=5)
     with pytest.raises(ValueError, match="method"):
         xrMHW.xrMHW_trend(field, method="median")
     with pytest.raises(ValueError, match="test"):

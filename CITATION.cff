@@ -22,7 +22,7 @@ authors:
     given-names: "Nancy"
     orcid: "https://orcid.org/0000-0003-2880-8717"
     affiliation: "Northwest Atlantic Fisheries Centre, Fisheries and Oceans Canada, St. John's, NL, Canada"
-version: "3.1.0"
+version: "3.2.1"
 doi: "10.5281/zenodo.18343767"
 identifiers:
   - type: doi

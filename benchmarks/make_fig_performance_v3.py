@@ -25,7 +25,7 @@ on one thread and on its default threaded scheduler, or only on one thread with
 --xmhw-sync-only. Values are printed with three significant figures.
 
 Writes <out>.png (300 dpi) and <out>.pdf; --out defaults to fig_performance_v3_<labels>.
-It never writes fig_performance.png, the figure of the 22-Sep-2026 draft.
+It never writes fig_performance.png, the figure of the 22-Sep-2026 runs.
 """
 import argparse
 import re
